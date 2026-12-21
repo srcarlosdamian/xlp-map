@@ -1,16 +1,41 @@
-import { Canvas } from '@react-three/fiber';
-import type { ZoneId } from '../../data/xalapaZones';
-import { Terrain } from './Terrain';
-import { Roads } from './Roads';
-import { InstancedWorld } from './InstancedWorld';
-import { InstancedTraffic } from './InstancedTraffic';
-import { ZoneMarkers } from './ZoneMarkers';
-import { CameraRig } from './CameraRig';
-import { CentroZone } from './landmarks/CentroZone';
-import { XalliticZone } from './landmarks/XalliticZone';
-import { LosLagosZone } from './landmarks/LosLagosZone';
-import { ZonaUVZone } from './landmarks/ZonaUVZone';
-import { TecajetesZone } from './landmarks/TecajetesZone';
+import { Suspense, useEffect, useMemo, useRef } from 'react';
+import Map, { Marker, type MapRef } from 'react-map-gl/maplibre';
+import { Canvas } from 'react-three-map/maplibre';
+import type { StyleSpecification } from 'maplibre-gl';
+import {
+  MARKER_ZONE_IDS,
+  XALAPA_ZONES,
+  type ZoneId,
+} from '../../data/xalapaZones';
+import { XALAPA_ORIGIN } from '../../data/xalapaRealGeo';
+import { OsmCityGeometry3D } from './OsmCityGeometry3D';
+import { HeroLandmarks3D } from './HeroLandmarks3D';
+import { InstancedGltfTrees } from './InstancedGltfTrees';
+import { InstancedGltfProps } from './InstancedGltfProps';
+import { RealRoadTraffic } from './RealRoadTraffic';
+
+const BASE_MAPLIBRE_STYLE: StyleSpecification = {
+  version: 8,
+  name: 'Xalapa Base Canvas',
+  sources: {},
+  layers: [
+    {
+      id: 'background',
+      type: 'background',
+      paint: {
+        'background-color': '#e8e0d0',
+      },
+    },
+  ],
+};
+
+const AVENUE_LABELS: { name: string; lng: number; lat: number }[] = [
+  { name: 'Av. Manuel Ávila Camacho', lng: -96.9284, lat: 19.5293 },
+  { name: 'Calle J. de la Luz Enríquez', lng: -96.9203, lat: 19.52768 },
+  { name: 'Calle Dr. Rafael Lucio', lng: -96.92242, lat: 19.5356 },
+  { name: 'Circuito G. Aguirre Beltrán', lng: -96.9206, lat: 19.5186 },
+  { name: 'Circuito Presidentes', lng: -96.9174, lat: 19.5148 },
+];
 
 interface XalapaSceneProps {
   activeZone: ZoneId;
@@ -23,83 +48,135 @@ export function XalapaScene({
   transitionTrigger,
   onSelectZone,
 }: XalapaSceneProps) {
+  const mapRef = useRef<MapRef>(null);
+  const mapStyle = useMemo(() => BASE_MAPLIBRE_STYLE, []);
+  const isFirstRender = useRef(true);
+
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+    const target = XALAPA_ZONES[activeZone].camera;
+    mapRef.current?.flyTo({
+      center: [target.longitude, target.latitude],
+      zoom: target.zoom,
+      pitch: target.pitch,
+      bearing: target.bearing,
+      duration: 1450,
+      essential: true,
+    });
+  }, [activeZone, transitionTrigger]);
+
   return (
-    <Canvas
-      shadows
-      dpr={[1, 2]}
-      camera={{
-        position: [0, 68, 52],
-        fov: 38,
-        near: 0.5,
-        far: 400,
-      }}
-      gl={{ antialias: true, powerPreference: 'high-performance' }}
-      onPointerMissed={() => {
-        if (activeZone !== 'overview') {
-          onSelectZone('overview');
-        }
-      }}
-    >
-      <color attach="background" args={['#e5dfd2']} />
-      <fog attach="fog" args={['#e5dfd2', 110, 230]} />
+    <div className="h-full w-full">
+      <Map
+        ref={mapRef}
+        initialViewState={XALAPA_ZONES.overview.camera}
+        mapStyle={mapStyle}
+        minZoom={13.8}
+        maxZoom={18.6}
+        minPitch={42}
+        maxPitch={70}
+        maxBounds={[-96.945, 19.503, -96.906, 19.542]}
+        canvasContextAttributes={{ antialias: true }}
+        attributionControl={false}
+      >
+        {/* Subtle Real Avenue Name Labels */}
+        {AVENUE_LABELS.map((av) => (
+          <Marker
+            key={av.name}
+            longitude={av.lng}
+            latitude={av.lat}
+            anchor="center"
+          >
+            <span className="pointer-events-none select-none whitespace-nowrap rounded px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-[#2c332f]/85 bg-[#f7f3eb]/80 shadow-2xs backdrop-blur-[2px]">
+              {av.name}
+            </span>
+          </Marker>
+        ))}
 
-      {/* Warm atmospheric lighting + soft architectural shadows */}
-      <ambientLight intensity={0.78} color="#fff7e8" />
-      <hemisphereLight args={['#fffaf0', '#70826d', 0.45]} />
-      <directionalLight
-        position={[48, 72, 36]}
-        intensity={1.45}
-        color="#fff4e0"
-        castShadow
-        shadow-mapSize-width={2048}
-        shadow-mapSize-height={2048}
-        shadow-camera-near={10}
-        shadow-camera-far={200}
-        shadow-camera-left={-85}
-        shadow-camera-right={85}
-        shadow-camera-top={75}
-        shadow-camera-bottom={-75}
-        shadow-bias={-0.0005}
-      />
+        {/* Interactive GPS Floating Markers for the 5 Emblematic Xalapa Zones */}
+        {MARKER_ZONE_IDS.map((id) => {
+          const zone = XALAPA_ZONES[id];
+          const isSelected = activeZone === id;
+          return (
+            <Marker
+              key={id}
+              longitude={zone.coordinates[0]}
+              latitude={zone.coordinates[1]}
+              anchor="bottom"
+            >
+              <button
+                id={`map-marker-${id}`}
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onSelectZone(id);
+                }}
+                className={`group flex flex-col items-center transition-transform duration-200 cursor-pointer ${
+                  isSelected ? 'scale-110 z-30' : 'hover:scale-105 z-10'
+                }`}
+              >
+                <div
+                  className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold tracking-wide shadow-md backdrop-blur-md transition-colors ${
+                    isSelected
+                      ? 'border-[#1f2421] bg-[#1f2421] text-[#f7f3eb]'
+                      : 'border-white/80 bg-[#f7f3eb]/95 text-[#1f2421] group-hover:bg-white'
+                  }`}
+                >
+                  <span
+                    className="h-2 w-2 rounded-full shrink-0"
+                    style={{ backgroundColor: zone.accentColor }}
+                  />
+                  <span>{zone.shortLabel}</span>
+                </div>
+                <span
+                  className="h-2.5 w-0.5"
+                  style={{ backgroundColor: zone.accentColor }}
+                />
+                <span
+                  className="h-2 w-2 rounded-full ring-2 ring-white shadow-sm"
+                  style={{ backgroundColor: zone.accentColor }}
+                />
+              </button>
+            </Marker>
+          );
+        })}
 
-      {/* Base Terrain & Roads */}
-      <Terrain />
-      <Roads />
+        {/* Unified Three.js Custom Layer rendering OSM Cartography + 15 CC0 GLB Models with Shared Depth & Markers Always On Top */}
+        <Canvas
+          latitude={XALAPA_ORIGIN.latitude}
+          longitude={XALAPA_ORIGIN.longitude}
+          altitude={0}
+          frameloop="demand"
+        >
+          <ambientLight intensity={1.05} color="#fff8eb" />
+          <hemisphereLight args={['#fffaf0', '#6d7f6a', 0.75]} />
+          <directionalLight
+            position={[-220, 380, 190]}
+            intensity={1.55}
+            color="#fff1d8"
+          />
 
-      {/* 5 Iconic Xalapa Zones */}
-      <CentroZone
-        onSelectZone={onSelectZone}
-        isSelected={activeZone === 'centro'}
-      />
-      <XalliticZone
-        onSelectZone={onSelectZone}
-        isSelected={activeZone === 'xallitic'}
-      />
-      <LosLagosZone
-        onSelectZone={onSelectZone}
-        isSelected={activeZone === 'lagos'}
-      />
-      <ZonaUVZone
-        onSelectZone={onSelectZone}
-        isSelected={activeZone === 'uv'}
-      />
-      <TecajetesZone
-        onSelectZone={onSelectZone}
-        isSelected={activeZone === 'tecajetes'}
-      />
+          <OsmCityGeometry3D />
 
-      {/* Instanced Foliage, Generic City Blocks, Streetlights & GTA-2 Traffic */}
-      <InstancedWorld />
-      <InstancedTraffic />
+          <Suspense fallback={null}>
+            <HeroLandmarks3D
+              activeZone={activeZone}
+              onSelectZone={onSelectZone}
+            />
+            <InstancedGltfTrees />
+            <InstancedGltfProps />
+            <RealRoadTraffic />
+          </Suspense>
+        </Canvas>
+      </Map>
 
-      {/* Floating Interactive Zone Markers */}
-      <ZoneMarkers activeZone={activeZone} onSelectZone={onSelectZone} />
-
-      {/* MapControls & Smooth Camera Lerp */}
-      <CameraRig
-        activeZone={activeZone}
-        transitionTrigger={transitionTrigger}
-      />
-    </Canvas>
+      {/* Clean OpenStreetMap Attribution Badge */}
+      <div className="pointer-events-none fixed bottom-2 right-3 z-10 rounded-full bg-[#f7f3eb]/80 px-2.5 py-0.5 text-[10px] font-medium text-[#4a524d] backdrop-blur-sm">
+        Datos cartográficos © OpenStreetMap · Modelos 3D CC0
+      </div>
+    </div>
   );
 }

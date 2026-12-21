@@ -1,4 +1,4 @@
-import { ArrowLeft, Compass, MapPin, Mountain } from 'lucide-react';
+import { ArrowLeft, Compass, MapPin, Mountain, Navigation } from 'lucide-react';
 import {
   QUICK_SELECT_ZONES,
   XALAPA_ZONES,
@@ -16,9 +16,9 @@ export function MapHUD({ activeZone, onSelectZone }: MapHUDProps) {
 
   return (
     <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between p-4 sm:p-6">
-      {/* Top Bar: Minimalist Title & Subtle Interaction Hint */}
+      {/* Top Bar: Minimalist Title & Subtle Map Controls Hint */}
       <div className="flex items-start justify-between gap-4">
-        <header className="pointer-events-auto rounded-2xl border border-[#1f2421]/10 bg-[#f7f3eb]/85 px-4 py-3 shadow-sm backdrop-blur-md">
+        <header className="pointer-events-auto rounded-2xl border border-[#1f2421]/12 bg-[#f7f3eb]/90 px-4 py-3 shadow-sm backdrop-blur-md">
           <div className="flex items-center gap-2.5">
             <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#b85d3b] text-[#f7f3eb]">
               <Compass className="h-4 w-4" />
@@ -28,19 +28,19 @@ export function MapHUD({ activeZone, onSelectZone }: MapHUDProps) {
                 <h1 className="text-sm font-bold tracking-tight text-[#1f2421] sm:text-base">
                   Xalapa, Veracruz
                 </h1>
-                <span className="font-mono-label rounded-md bg-[#1f2421]/8 px-1.5 py-0.5 text-[10px] font-medium text-[#4a524d]">
-                  3D
+                <span className="font-mono-label rounded-md bg-[#1f2421]/10 px-1.5 py-0.5 text-[10px] font-medium text-[#3c443f]">
+                  OSM + 3D GLB
                 </span>
               </div>
               <p className="text-[11px] font-medium text-[#5c645f]">
-                Mapa Arquitectónico Interactivo
+                Cartografía Real 3D · Vista Estilizada
               </p>
             </div>
           </div>
         </header>
 
-        <div className="hidden rounded-full border border-[#1f2421]/10 bg-[#f7f3eb]/80 px-3.5 py-1.5 text-[11px] font-medium text-[#4a524d] shadow-sm backdrop-blur-md md:block">
-          Arrastra para mover · Rueda para zoom · Clic en un nodo
+        <div className="hidden rounded-full border border-[#1f2421]/10 bg-[#f7f3eb]/85 px-3.5 py-1.5 text-[11px] font-medium text-[#4a524d] shadow-sm backdrop-blur-md lg:block">
+          Arrastra para paneo · Clic derecho para rotar · Rueda para zoom
         </div>
       </div>
 
@@ -48,13 +48,13 @@ export function MapHUD({ activeZone, onSelectZone }: MapHUDProps) {
       <div className="my-auto flex justify-end">
         <aside
           aria-hidden={!isDetailOpen}
-          className={`pointer-events-auto w-full max-w-xs rounded-2xl border border-[#1f2421]/12 bg-[#f7f3eb]/92 p-5 shadow-lg backdrop-blur-md transition-all duration-300 sm:max-w-sm ${
+          className={`pointer-events-auto w-full max-w-xs rounded-2xl border border-[#1f2421]/12 bg-[#f7f3eb]/94 p-5 shadow-xl backdrop-blur-md transition-all duration-300 sm:max-w-sm ${
             isDetailOpen
               ? 'translate-x-0 opacity-100'
               : 'pointer-events-none translate-x-8 opacity-0'
           }`}
         >
-          <div className="mb-3 flex items-center justify-between">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-1.5">
             <span
               className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold text-white"
               style={{ backgroundColor: zone.accentColor }}
@@ -71,9 +71,14 @@ export function MapHUD({ activeZone, onSelectZone }: MapHUDProps) {
           <h2 className="text-lg font-bold tracking-tight text-[#1f2421]">
             {zone.title}
           </h2>
-          <p className="mt-0.5 text-xs font-medium text-[#6b736e]">
+          <p className="mt-0.5 text-xs font-medium text-[#5f6863]">
             {zone.subtitle}
           </p>
+
+          <div className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-medium text-[#7b533e]">
+            <Navigation className="h-3 w-3 shrink-0" />
+            <span>{zone.addressRef}</span>
+          </div>
 
           <p className="mt-3 text-[13px] leading-relaxed text-[#343b37]">
             {zone.description}
@@ -81,13 +86,13 @@ export function MapHUD({ activeZone, onSelectZone }: MapHUDProps) {
 
           <div className="mt-4">
             <div className="font-mono-label mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#6b736e]">
-              Hitos del Nodo
+              Lugares Clave
             </div>
             <div className="flex flex-wrap gap-1.5">
               {zone.highlights.map((item) => (
                 <span
                   key={item}
-                  className="rounded-lg border border-[#1f2421]/10 bg-white/70 px-2.5 py-1 text-[11px] font-medium text-[#2d3430]"
+                  className="rounded-lg border border-[#1f2421]/10 bg-white/75 px-2.5 py-1 text-[11px] font-medium text-[#2d3430]"
                 >
                   {item}
                 </span>
@@ -111,7 +116,7 @@ export function MapHUD({ activeZone, onSelectZone }: MapHUDProps) {
       <div className="flex justify-center sm:justify-start">
         <nav
           aria-label="Selector rápido de zonas"
-          className="pointer-events-auto flex max-w-full flex-wrap items-center gap-1.5 rounded-2xl border border-[#1f2421]/10 bg-[#f7f3eb]/88 p-1.5 shadow-md backdrop-blur-md"
+          className="pointer-events-auto flex max-w-full flex-wrap items-center gap-1.5 rounded-2xl border border-[#1f2421]/12 bg-[#f7f3eb]/92 p-1.5 shadow-md backdrop-blur-md"
         >
           {QUICK_SELECT_ZONES.map((id) => {
             const item = XALAPA_ZONES[id];

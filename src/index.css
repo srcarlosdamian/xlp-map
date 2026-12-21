@@ -1,10 +1,11 @@
 @import "tailwindcss";
+@import "maplibre-gl/dist/maplibre-gl.css";
 
 @layer base {
   :root {
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     color: #1f2421;
-    background-color: #e8e2d5;
+    background-color: #ebe4d6;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -22,4 +23,13 @@
 
 .font-mono-label {
   font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+/* Keep MapLibre attribution ultra-minimal and harmonious with HUD */
+.maplibregl-ctrl-attrib {
+  background: rgba(247, 243, 235, 0.75) !important;
+  backdrop-filter: blur(6px);
+  border-radius: 9999px !important;
+  font-size: 10px !important;
+  color: #4a524d !important;
 }
